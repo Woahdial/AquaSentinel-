@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaSentinel - AI Water Pollution Detection</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            color: #fff;
+            overflow-x: hidden;
+        }
+        .water-bg {
+            background: linear-gradient(135deg, rgba(15, 52, 96, 0.8), rgba(22, 33, 62, 0.9)), url('http://static.photos/water/1200x630/1') no-repeat center center;
+            background-size: cover;
+        }
+        .coral-bg {
+            background: linear-gradient(135deg, rgba(255, 127, 80, 0.8), rgba(220, 20, 60, 0.9)), url('http://static.photos/nature/1200x630/2') no-repeat center center;
+            background-size: cover;
+        }
+        .card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        .progress-bar {
+            height: 10px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1s ease-in-out;
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #00c9ff, #0072ff);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 114, 255, 0.4);
+        }
+        .btn-secondary {
+            background: linear-gradient(90deg, #ff416c, #ff4b2b);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 75, 43, 0.4);
+        }
+        .stats-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .stats-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+        }
+        .pollution-level {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00c9ff, #0072ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .coral-status {
+            font-size: 3rem;
+            font-weight: 700;
+        }
+        .healthy {
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .bleached {
+            background: linear-gradient(90deg, #ff416c, #ff4b2b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .navbar {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .nav-link {
+            position: relative;
+            padding: 10px 0;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #00c9ff, #0072ff);
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 52, 96, 0.7);
+        }
+        .wave {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 1200 120" xmlns="http://www.w3.org/2000/svg" fill="rgba(255,255,255,0.1)"><path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" opacity=".25"/><path d="M0,0V15.81C13,36.92,27.64,56.86,47.69,72.05,99.41,111.27,165,111,224.58,91.58c31.15-10.15,60.09-26.07,89.67-39.8,40.92-19,84.73-46,130.83-49.67,36.26-2.85,70.9,9.42,98.6,31.56,31.77,25.39,62.32,62,103.63,73,40.44,10.79,81.35-6.69,119.13-24.28s75.16-39,116.92-43.05c59.73-5.85,113.28,22.88,168.9,38.84,30.2,8.66,59,6.17,87.09-7.5,22.43-10.89,48-26.93,60.65-49.24V0Z" opacity=".5"/><path d="M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z"/></svg>');
+            background-size: 1200px 100px;
+            animation: wave 12s linear infinite;
+        }
+        @keyframes wave {
+            0% { background-position-x: 0; }
+            100% { background-position-x: 1200px; }
+        }
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar fixed w-full z-50 py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <i data-feather="droplet" class="text-blue-400 mr-2"></i>
+                <span class="text-xl font-bold">AquaSentinel</span>
+            </div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#home" class="nav-link">Home</a>
+                <a href="#water" class="nav-link">Water Analysis</a>
+                <a href="#coral" class="nav-link">Coral Health</a>
+                <a href="#about" class="nav-link">About</a>
+            </div>
+            <button class="md:hidden text-white">
+                <i data-feather="menu"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-section water-bg">
+        <div class="hero-overlay"></div>
+        <div class="container mx-auto px-4 relative z-10 py-20">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div data-aos="fade-right">
+                    <h1 class="text-4xl md:text-6xl font-bold mb-6">AI-Powered Water Pollution Detection</h1>
+                    <p class="text-xl mb-8 opacity-90">Advanced AI technology to analyze water quality and detect plastic pollution in real-time</p>
+                    <div class="flex flex-wrap gap-4">
+                        <button class="btn-primary px-8 py-3 rounded-full font-semibold">Analyze Water</button>
+                        <button class="btn-secondary px-8 py-3 rounded-full font-semibold">Check Coral Health</button>
+                    </div>
+                </div>
+                <div data-aos="fade-left" class="flex justify-center">
+                    <div class="relative">
+                        <div class="absolute -top-6 -left-6 w-full h-full rounded-2xl border-4 border-blue-400 z-0"></div>
+                        <div class="relative z-10 bg-gray-800 rounded-2xl overflow-hidden shadow-2xl">
+                            <img src="http://static.photos/technology/640x360/1" alt="AI Water Analysis" class="w-full h-auto">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="wave"></div>
+    </section>
+
+    <!-- Water Pollution Analysis -->
+    <section id="water" class="py-20 bg-gradient-to-b from-blue-900 to-indigo-900">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Water Pollution Analysis</h2>
+                <p class="text-xl opacity-80 max-w-3xl mx-auto">Upload a photo of water to detect pollutants and plastic content with our AI system</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-20">
+                <div data-aos="fade-right">
+                    <div class="card p-8">
+                        <h3 class="text-2xl font-bold mb-6">Upload Water Photo</h3>
+                        <div class="mb-6">
+                            <div class="border-2 border-dashed border-blue-400 rounded-xl p-8 text-center cursor-pointer hover:bg-blue-900/20 transition" id="water-drop-area">
+                                <i data-feather="upload" class="w-12 h-12 mx-auto text-blue-400 mb-4"></i>
+                                <p class="mb-2">Drag & drop your water photo here</p>
+                                <p class="text-sm opacity-75 mb-4">or</p>
+                                <button class="btn-primary px-6 py-2 rounded-full font-semibold">Browse Files</button>
+                                <input type="file" id="water-file-input" class="hidden" accept="image/*">
+                            </div>
+                        </div>
+                        <div class="flex justify-center mb-6">
+                            <button class="btn-primary px-8 py-3 rounded-full font-semibold" id="water-analyze-btn">Analyze Water Quality</button>
+                        </div>
+                        <div id="water-result" class="hidden">
+                            <h4 class="text-xl font-bold mb-4">Analysis Results</h4>
+                            <div class="mb-6">
+                                <div class="flex justify-between mb-2">
+                                    <span>Plastic Content</span>
+                                    <span class="font-bold" id="plastic-content">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill bg-gradient-to-r from-blue-400 to-cyan-300" id="plastic-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="mb-6">
+                                <div class="flex justify-between mb-2">
+                                    <span>Chemical Pollutants</span>
+                                    <span class="font-bold" id="chemical-content">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill bg-gradient-to-r from-green-400 to-emerald-300" id="chemical-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="mb-6">
+                                <div class="flex justify-between mb-2">
+                                    <span>Microplastics</span>
+                                    <span class="font-bold" id="microplastic-content">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill bg-gradient-to-r from-purple-400 to-fuchsia-300" id="microplastic-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm opacity-75">Overall Water Quality</p>
+                                    <p class="pollution-level" id="water-quality">Analyzing...</p>
+                                </div>
+                                <button class="btn-primary px-6 py-2 rounded-full font-semibold">Detailed Report</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div data-aos="fade-left">
+                    <div class="relative">
+                        <div class="absolute -top-6 -right-6 w-full h-full rounded-2xl border-4 border-cyan-400 z-0"></div>
+                        <div class="relative z-10 bg-gray-800 rounded-2xl overflow-hidden shadow-2xl">
+                            <img src="http://static.photos/nature/640x360/3" alt="Water Sample Analysis" class="w-full h-auto" id="water-preview">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-6 mt-8">
+                        <div class="stats-card">
+                            <i data-feather="activity" class="w-10 h-10 mx-auto mb-4 text-cyan-400"></i>
+                            <p class="text-2xl font-bold" id="plastic-particles-count">0</p>
+                            <p class="opacity-80">Plastic Particles Detected</p>
+                        </div>
+                        <div class="stats-card">
+                            <i data-feather="alert-triangle" class="w-10 h-10 mx-auto mb-4 text-yellow-400"></i>
+                            <p class="text-2xl font-bold" id="toxic-chemicals-count">0</p>
+                            <p class="opacity-80">Toxic Chemicals Found</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="card p-6 text-center" data-aos="fade-up" data-aos-delay="100">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="eye" class="w-8 h-8 text-blue-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Real-time Detection</h3>
+                    <p class="opacity-80">Instant analysis of water samples with our advanced AI algorithms</p>
+                </div>
+                <div class="card p-6 text-center" data-aos="fade-up" data-aos-delay="200">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="bar-chart-2" class="w-8 h-8 text-green-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Accurate Results</h3>
+                    <p class="opacity-80">98% accuracy in detecting pollutants and plastic content</p>
+                </div>
+                <div class="card p-6 text-center" data-aos="fade-up" data-aos-delay="300">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="globe" class="w-8 h-8 text-purple-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Global Impact</h3>
+                    <p class="opacity-80">Helping protect marine ecosystems worldwide</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Coral Health Section -->
+    <section id="coral" class="py-20 coral-bg">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Coral Reef Health Analysis</h2>
+                <p class="text-xl opacity-90 max-w-3xl mx-auto">Upload a photo of coral to assess its health using our AI system</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-20">
+                <div data-aos="fade-right">
+                    <div class="relative">
+                        <div class="absolute -top-6 -left-6 w-full h-full rounded-2xl border-4 border-orange-400 z-0"></div>
+                        <div class="relative z-10 bg-gray-800 rounded-2xl overflow-hidden shadow-2xl">
+                            <img src="http://static.photos/nature/640x360/4" alt="Coral Reef Analysis" class="w-full h-auto" id="coral-preview">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-6 mt-8">
+                        <div class="stats-card">
+                            <i data-feather="heart" class="w-10 h-10 mx-auto mb-4 text-red-400"></i>
+                            <p class="text-2xl font-bold" id="coral-healthy-count">0</p>
+                            <p class="opacity-80">Healthy Corals</p>
+                        </div>
+                        <div class="stats-card">
+                            <i data-feather="slash" class="w-10 h-10 mx-auto mb-4 text-gray-400"></i>
+                            <p class="text-2xl font-bold" id="coral-bleached-count">0</p>
+                            <p class="opacity-80">Bleached Corals</p>
+                        </div>
+                    </div>
+                </div>
+                <div data-aos="fade-left">
+                    <div class="card p-8">
+                        <h3 class="text-2xl font-bold mb-6">Upload Coral Photo</h3>
+                        <div class="mb-6">
+                            <div class="border-2 border-dashed border-orange-400 rounded-xl p-8 text-center cursor-pointer hover:bg-orange-900/20 transition" id="coral-drop-area">
+                                <i data-feather="upload" class="w-12 h-12 mx-auto text-orange-400 mb-4"></i>
+                                <p class="mb-2">Drag & drop your coral photo here</p>
+                                <p class="text-sm opacity-75 mb-4">or</p>
+                                <button class="btn-secondary px-6 py-2 rounded-full font-semibold">Browse Files</button>
+                                <input type="file" id="coral-file-input" class="hidden" accept="image/*">
+                            </div>
+                        </div>
+                        <div class="flex justify-center mb-6">
+                            <button class="btn-secondary px-8 py-3 rounded-full font-semibold" id="coral-analyze-btn">Analyze Coral Health</button>
+                        </div>
+                        <div id="coral-result" class="hidden">
+                            <h4 class="text-xl font-bold mb-4">Health Assessment</h4>
+                            <div class="mb-6">
+                                <div class="flex justify-between mb-2">
+                                    <span>Healthy Coral Coverage</span>
+                                    <span class="font-bold" id="healthy-coral">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill bg-gradient-to-r from-green-400 to-emerald-300" id="healthy-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="mb-6">
+                                <div class="flex justify-between mb-2">
+                                    <span>Bleached Coral</span>
+                                    <span class="font-bold" id="bleached-coral">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill bg-gradient-to-r from-red-400 to-orange-300" id="bleached-progress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm opacity-75">Overall Reef Health</p>
+                                    <p class="coral-status" id="reef-health">Analyzing...</p>
+                                </div>
+                                <button class="btn-secondary px-6 py-2 rounded-full font-semibold">Conservation Plan</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="card p-8" data-aos="fade-up">
+                    <h3 class="text-2xl font-bold mb-6">Coral Bleaching Causes</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-green-400 mt-1 mr-3"></i>
+                            <span>Rising ocean temperatures due to climate change</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-green-400 mt-1 mr-3"></i>
+                            <span>Ocean acidification from increased CO2 absorption</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-green-400 mt-1 mr-3"></i>
+                            <span>Pollution and chemical runoff from land</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-green-400 mt-1 mr-3"></i>
+                            <span>Overfishing disrupting marine ecosystems</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card p-8" data-aos="fade-up" data-aos-delay="100">
+                    <h3 class="text-2xl font-bold mb-6">Conservation Efforts</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-blue-400 mt-1 mr-3"></i>
+                            <span>Establishing marine protected areas</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-blue-400 mt-1 mr-3"></i>
+                            <span>Reducing carbon emissions to combat climate change</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-blue-400 mt-1 mr-3"></i>
+                            <span>Improving water quality through pollution control</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="w-5 h-5 text-blue-400 mt-1 mr-3"></i>
+                            <span>Coral restoration and breeding programs</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="py-20 bg-gradient-to-b from-indigo-900 to-purple-900">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">About AquaSentinel</h2>
+                <p class="text-xl opacity-80 max-w-3xl mx-auto">Revolutionizing marine conservation with cutting-edge AI technology</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div data-aos="fade-right">
+                    <div class="relative">
+                        <div class="absolute -top-6 -left-6 w-full h-full rounded-2xl border-4 border-purple-400 z-0"></div>
+                        <div class="relative z-10 bg-gray-800 rounded-2xl overflow-hidden shadow-2xl">
+                            <img src="http://static.photos/technology/640x360/2" alt="AquaScan Technology" class="w-full h-auto">
+                        </div>
+                    </div>
+                </div>
+                <div data-aos="fade-left">
+                    <h3 class="text-2xl font-bold mb-6">Our Mission</h3>
+                    <p class="mb-6 opacity-90">AquaSentinel is dedicated to protecting our oceans through advanced AI technology. Our system provides real-time analysis of water quality and coral reef health to support conservation efforts worldwide.</p>
+                    <p class="mb-8 opacity-90">By combining machine learning algorithms with high-resolution imaging, we can detect pollution levels and assess coral bleaching with unprecedented accuracy, enabling faster response to environmental threats.</p>
+                    <div class="flex flex-wrap gap-4">
+                        <button class="btn-primary px-6 py-3 rounded-full font-semibold">Our Technology</button>
+                        <button class="btn-secondary px-6 py-3 rounded-full font-semibold">Research Papers</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mt-20">
+                <div class="text-center" data-aos="fade-up" data-aos-delay="100">
+                    <div class="text-5xl font-bold text-blue-400 mb-2">98%</div>
+                    <p class="opacity-80">Detection Accuracy</p>
+                </div>
+                <div class="text-center" data-aos="fade-up" data-aos-delay="200">
+                    <div class="text-5xl font-bold text-green-400 mb-2">150+</div>
+                    <p class="opacity-80">Reefs Monitored</p>
+                </div>
+                <div class="text-center" data-aos="fade-up" data-aos-delay="300">
+                    <div class="text-5xl font-bold text-purple-400 mb-2">50K+</div>
+                    <p class="opacity-80">Samples Analyzed</p>
+                </div>
+                <div class="text-center" data-aos="fade-up" data-aos-delay="400">
+                    <div class="text-5xl font-bold text-orange-400 mb-2">24/7</div>
+                    <p class="opacity-80">Monitoring</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 bg-gray-900 border-t border-gray-800">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center mb-6">
+                        <i data-feather="droplet" class="text-blue-400 mr-2"></i>
+                        <span class="text-xl font-bold">AquaSentinel</span>
+                    </div>
+                    <p class="opacity-75 mb-6">Protecting our oceans with advanced AI technology for water quality and coral reef monitoring.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i data-feather="twitter"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i data-feather="facebook"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i data-feather="instagram"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i data-feather="linkedin"></i>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold mb-6">Quick Links</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#home" class="opacity-75 hover:opacity-100 transition">Home</a></li>
+                        <li><a href="#water" class="opacity-75 hover:opacity-100 transition">Water Analysis</a></li>
+                        <li><a href="#coral" class="opacity-75 hover:opacity-100 transition">Coral Health</a></li>
+                        <li><a href="#about" class="opacity-75 hover:opacity-100 transition">About Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold mb-6">Resources</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="opacity-75 hover:opacity-100 transition">Research Papers</a></li>
+                        <li><a href="#" class="opacity-75 hover:opacity-100 transition">Technology</a></li>
+                        <li><a href="#" class="opacity-75 hover:opacity-100 transition">API Documentation</a></li>
+                        <li><a href="#" class="opacity-75 hover:opacity-100 transition">Data Reports</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold mb-6">Contact Us</h4>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <i data-feather="map-pin" class="w-5 h-5 mr-3 text-blue-400"></i>
+                            <span class="opacity-75">Ocean Conservation Center, Coastal City</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i data-feather="mail" class="w-5 h-5 mr-3 text-blue-400"></i>
+                            <span class="opacity-75">info@aquascan.org</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i data-feather="phone" class="w-5 h-5 mr-3 text-blue-400"></i>
+                            <span class="opacity-75">+1 (555) 123-4567</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-12 pt-8 text-center opacity-75">
+                <p>&copy; 2023 AquaSentinel. All rights reserved. Protecting our oceans with AI.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        AOS.init({
+            duration: 1000,
+            once: true
+        });
+        feather.replace();
+        
+        // Animate progress bars on scroll
+        document.addEventListener('DOMContentLoaded', function() {
+            const progressBars = document.querySelectorAll('.progress-fill');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const width = entry.target.style.width;
+                        entry.target.style.width = '0';
+                        setTimeout(() => {
+                            entry.target.style.width = width;
+                        }, 300);
+                    }
+                });
+            }, { threshold: 0.5 });
+            
+            progressBars.forEach(bar => {
+                observer.observe(bar);
+            });
+
+            // Water photo upload functionality
+            const waterDropArea = document.getElementById('water-drop-area');
+            const waterFileInput = document.getElementById('water-file-input');
+            const waterPreview = document.getElementById('water-preview');
+            const waterAnalyzeBtn = document.getElementById('water-analyze-btn');
+            const waterResult = document.getElementById('water-result');
+
+            waterDropArea.addEventListener('click', () => {
+                waterFileInput.click();
+            });
+
+            waterFileInput.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        waterPreview.src = e.target.result;
+                    }
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+
+            waterAnalyzeBtn.addEventListener('click', function() {
+                // Simulate AI analysis with random values
+                const plastic = Math.floor(Math.random() * 100);
+                const chemical = Math.floor(Math.random() * 100);
+                const microplastic = Math.floor(Math.random() * 100);
+                
+                // Update UI with results
+                document.getElementById('plastic-content').textContent = plastic + '%';
+                document.getElementById('chemical-content').textContent = chemical + '%';
+                document.getElementById('microplastic-content').textContent = microplastic + '%';
+                
+                // Update particle counts based on plastic percentage
+                document.getElementById('plastic-particles-count').textContent = Math.floor(plastic * 15);
+                document.getElementById('toxic-chemicals-count').textContent = Math.floor(chemical * 8);
+                
+                document.getElementById('plastic-progress').style.width = plastic + '%';
+                document.getElementById('chemical-progress').style.width = chemical + '%';
+                document.getElementById('microplastic-progress').style.width = microplastic + '%';
+                
+                // Calculate overall water quality
+                const avg = (plastic + chemical + microplastic) / 3;
+                let quality = 'Excellent';
+                if (avg > 70) quality = 'Poor';
+                else if (avg > 50) quality = 'Fair';
+                else if (avg > 30) quality = 'Good';
+                
+                document.getElementById('water-quality').textContent = quality;
+                
+                waterResult.classList.remove('hidden');
+                waterResult.scrollIntoView({ behavior: 'smooth' });
+            });
+
+            // Coral photo upload functionality
+            const coralDropArea = document.getElementById('coral-drop-area');
+            const coralFileInput = document.getElementById('coral-file-input');
+            const coralPreview = document.getElementById('coral-preview');
+            const coralAnalyzeBtn = document.getElementById('coral-analyze-btn');
+            const coralResult = document.getElementById('coral-result');
+
+            coralDropArea.addEventListener('click', () => {
+                coralFileInput.click();
+            });
+
+            coralFileInput.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        coralPreview.src = e.target.result;
+                    }
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+
+            coralAnalyzeBtn.addEventListener('click', function() {
+                // Simulate AI analysis with random values
+                const healthy = Math.floor(Math.random() * 100);
+                const bleached = 100 - healthy;
+                
+                // Update UI with results
+                document.getElementById('healthy-coral').textContent = healthy + '%';
+                document.getElementById('bleached-coral').textContent = bleached + '%';
+                
+                // Update coral stats based on health percentage
+                document.getElementById('coral-healthy-count').textContent = Math.floor(healthy * 12);
+                document.getElementById('coral-bleached-count').textContent = Math.floor(bleached * 6);
+                
+                document.getElementById('healthy-progress').style.width = healthy + '%';
+                document.getElementById('bleached-progress').style.width = bleached + '%';
+                
+                // Determine reef health status
+                let healthStatus = 'Healthy';
+                let healthClass = 'healthy';
+                if (healthy < 30) {
+                    healthStatus = 'Critical';
+                    healthClass = 'bleached';
+                } else if (healthy < 60) {
+                    healthStatus = 'Moderate';
+                    healthClass = 'bleached';
+                }
+                
+                const reefHealth = document.getElementById('reef-health');
+                reefHealth.textContent = healthStatus;
+                reefHealth.className = 'coral-status ' + healthClass;
+                
+                coralResult.classList.remove('hidden');
+                coralResult.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+</html>
